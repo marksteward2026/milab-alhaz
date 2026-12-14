@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مِلعب الحظ — ألعاب نقاط تخيّلية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg1:#07211f; --bg2:#0c2f2b; --panel:#0f3a35; --panel2:#134843;
+    --gold:#e8c469; --gold2:#f5dfa0; --ink:#f3efe4; --muted:#9db8b2;
+    --green:#3ddc97; --red:#ff6b6b; --accent:#2dd4bf;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:'Cairo',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;
+    background:radial-gradient(1200px 700px at 80% -10%, #12514a 0%, var(--bg1) 55%), var(--bg1);
+    color:var(--ink); min-height:100vh; padding-bottom:40px;
+  }
+  header{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:16px 22px; flex-wrap:wrap;
+    background:linear-gradient(180deg, rgba(232,196,105,.10), rgba(232,196,105,0));
+    border-bottom:1px solid rgba(232,196,105,.25);
+  }
+  .logo{font-size:26px; font-weight:900; color:var(--gold2); letter-spacing:.5px;}
+  .logo small{display:block; font-size:12px; font-weight:600; color:var(--muted); letter-spacing:0;}
+  .chips{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+  .chip{
+    background:var(--panel); border:1px solid rgba(232,196,105,.35); border-radius:999px;
+    padding:8px 16px; font-weight:700; font-size:15px; display:flex; align-items:center; gap:8px;
+  }
+  .chip .pts{color:var(--gold); font-size:17px;}
+  button{font-family:inherit; cursor:pointer;}
+  .btn{
+    background:linear-gradient(180deg,var(--gold2),var(--gold)); color:#3a2c07;
+    border:none; border-radius:12px; padding:10px 22px; font-weight:900; font-size:16px;
+    box-shadow:0 3px 0 #a8853a, 0 6px 14px rgba(0,0,0,.35); transition:transform .06s ease;
+  }
+  .btn:active{transform:translateY(2px); box-shadow:0 1px 0 #a8853a;}
+  .btn:disabled{opacity:.45; cursor:not-allowed; transform:none;}
+  .btn.ghost{background:var(--panel); color:var(--ink); box-shadow:none; border:1px solid rgba(232,196,105,.35); font-weight:700;}
+  .btn.small{padding:7px 14px; font-size:14px; border-radius:10px;}
+  main{max-width:980px; margin:0 auto; padding:20px 16px;}
+  .notice{
+    margin:14px auto 0; max-width:980px; padding:10px 16px; text-align:center;
+    background:rgba(45,212,191,.08); border:1px dashed rgba(45,212,191,.45);
+    color:var(--accent); border-radius:12px; font-weight:700; font-size:14px;
+  }
+  .tabs{display:flex; gap:8px; margin:22px 0 18px;}
+  .tab{
+    flex:1; padding:12px; border-radius:14px; border:1px solid rgba(232,196,105,.25);
+    background:var(--panel); color:var(--muted); font-weight:800; font-size:17px; transition:all .15s;
+  }
+  .tab.active{background:linear-gradient(180deg,#17534c,#0f3a35); color:var(--gold2); border-color:var(--gold); box-shadow:0 0 0 1px var(--gold) inset;}
+  .card{
+    background:var(--panel); border:1px solid rgba(232,196,105,.2); border-radius:18px;
+    padding:20px; box-shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  .row{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+  .space{justify-content:space-between;}
+  h2{font-size:20px; color:var(--gold2); margin-bottom:4px;}
+  .hint{color:var(--muted); font-size:13px; font-weight:600;}
+  .betbox{display:flex; align-items:center; gap:8px; background:var(--bg2); border-radius:12px; padding:6px 10px; border:1px solid rgba(232,196,105,.2);}
+  .betbox button{width:32px; height:32px; border-radius:9px; border:none; background:var(--panel2); color:var(--gold2); font-size:18px; font-weight:900;}
+  .betbox .val{min-width:64px; text-align:center; font-weight:900; font-size:18px; color:var(--gold2);}
+
+  /* ===== لعبة سحب الأرقام ===== */
+  .grid{
+    display:grid; grid-template-columns:repeat(10,1fr); gap:6px; margin:16px 0;
+  }
+  @media (max-width:640px){ .grid{grid-template-columns:repeat(8,1fr);} }
+  .cell{
+    aspect-ratio:1; border-radius:10px; border:1px solid rgba(232,196,105,.18);
+    background:var(--bg2); color:var(--ink); font-weight:800; font-size:15px; transition:all .12s;
+  }
+  .cell:hover:not(:disabled){border-color:var(--gold); transform:scale(1.06);}
+  .cell.picked{background:linear-gradient(180deg,#2dd4bf,#14a08f); color:#04302b; border-color:var(--accent);}
+  .cell.drawn{background:#5a1d1d; color:#ffd9d9; border-color:#8a3a3a; animation:pop .25s ease;}
+  .cell.picked.drawn, .cell.hit{background:linear-gradient(180deg,var(--gold2),var(--gold)); color:#3a2c07; border-color:var(--gold2); animation:pop .25s ease;}
+  .cell:disabled{cursor:default;}
+  @keyframes pop{0%{transform:scale(.6);} 70%{transform:scale(1.15);} 100%{transform:scale(1);}}
+  .paytable{width:100%; border-collapse:collapse; margin-top:8px; font-size:13px;}
+  .paytable th,.paytable td{border:1px solid rgba(232,196,105,.18); padding:6px 8px; text-align:center;}
+  .paytable th{background:var(--bg2); color:var(--gold2);}
+  .paytable tr.cur td{background:rgba(61,220,151,.12); color:var(--green); font-weight:800;}
+  .drawline{min-height:52px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; background:var(--bg2); border-radius:12px; padding:10px; margin:10px 0;}
+  .ball{width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    background:radial-gradient(circle at 30% 30%, #fff6d8, var(--gold)); color:#3a2c07; font-weight:900; animation:pop .3s ease;}
+  .ball.hit{background:radial-gradient(circle at 30% 30%, #c9fff0, var(--green)); color:#04302b;}
+  .result{
+    text-align:center; font-size:22px; font-weight:900; min-height:34px; margin-top:6px;
+  }
+  .result.win{color:var(--green);} .result.lose{color:var(--muted);}
+
+  /* ===== لعبة فواكه الحظ ===== */
+  .reels{
+    display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin:16px auto; max-width:560px;
+    background:var(--bg2); padding:12px; border-radius:16px; border:1px solid rgba(232,196,105,.25);
+  }
+  .reel{display:flex; flex-direction:column; gap:8px;}
+  .sym{
+    aspect-ratio:1; border-radius:12px; background:var(--panel2); display:flex; align-items:center; justify-content:center;
+    font-size:34px; transition:filter .1s;
+  }
+  .reel.spinning .sym{filter:blur(2px) brightness(1.15);}
+  .sym.winline{background:linear-gradient(180deg,var(--gold2),var(--gold)); box-shadow:0 0 18px rgba(232,196,105,.7); animation:pop .35s ease;}
+  .slotpay{width:100%; border-collapse:collapse; margin-top:10px; font-size:13px;}
+  .slotpay th,.slotpay td{border:1px solid rgba(232,196,105,.18); padding:5px 8px; text-align:center;}
+  .slotpay th{background:var(--bg2); color:var(--gold2);}
+  .lastwin{text-align:center; font-size:20px; font-weight:900; min-height:30px; margin-top:8px; color:var(--green);}
+
+  footer{margin-top:26px; text-align:center; color:var(--muted); font-size:12px; line-height:1.9;}
+
+  /* نافذة الاسم */
+  .overlay{
+    position:fixed; inset:0; background:rgba(3,15,14,.85); display:flex; align-items:center; justify-content:center; z-index:50;
+  }
+  .overlay.hidden{display:none;}
+  .modal{background:var(--panel); border:1px solid var(--gold); border-radius:20px; padding:28px; max-width:380px; width:90%; text-align:center;}
+  .modal h1{font-size:24px; color:var(--gold2); margin-bottom:6px;}
+  .modal p{color:var(--muted); font-size:14px; margin-bottom:16px; font-weight:600;}
+  .modal input{
+    width:100%; padding:12px; border-radius:12px; border:1px solid rgba(232,196,105,.35);
+    background:var(--bg2); color:var(--ink); font-family:inherit; font-size:17px; font-weight:700; text-align:center; margin-bottom:14px;
+  }
+</style>
+</head>
+<body>
+
+<div class="overlay" id="nameOverlay">
+  <div class="modal">
+    <h1>🎡 مِلعب الحظ</h1>
+    <p>ألعاب نقاط تخيّلية للتسلية فقط. لا توجد أموال حقيقية، ولا إيداع ولا سحب. اكتب اسمك لتبدأ بـ 1,000 نقطة.</p>
+    <input id="nameInput" maxlength="20" placeholder="اسمك" autocomplete="off">
+    <button class="btn" id="startBtn">ابدأ اللعب</button>
+  </div>
+</div>
+
+<header>
+  <div class="logo">🎡 مِلعب الحظ <small>ألعاب نقاط تخيّلية</small></div>
+  <div class="chips">
+    <div class="chip">👤 <span id="playerName">—</span></div>
+    <div class="chip">🪙 <span class="pts" id="balance">0</span> نقطة</div>
+    <button class="btn ghost small" id="resetBtn">إعادة الرصيد</button>
+  </div>
+</header>
+
+<div class="notice">⚠️ كل النقاط هنا تخيّلية: لا إيداع، لا سحب، ولا أموال حقيقية، ولا يمكن شراء أي شيء.</div>
+
+<main>
+  <div class="tabs">
+    <button class="tab active" data-game="keno">🎱 سحب الأرقام</button>
+    <button class="tab" data-game="slot">🍒 فواكه الحظ</button>
+  </div>
+
+  <!-- لعبة سحب الأرقام -->
+  <section class="card" id="game-keno">
+    <div class="row space">
+      <div>
+        <h2>🎱 سحب الأرقام</h2>
+        <div class="hint">اختر حتى 10 أرقام من 1 إلى 80، ثم اسحب 20 رقمًا. كلما زادت إصاباتك زاد ربحك.</div>
+      </div>
+      <div class="betbox">
+        <button data-bet="-10">−</button>
+        <div class="val" id="kenoBet">50</div>
+        <button data-bet="10">+</button>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:12px; gap:8px;">
+      <span class="chip">المختارة: <span class="pts" id="pickedCount">0</span>/10</span>
+      <button class="btn ghost small" id="autoPick">اختيار عشوائي</button>
+      <button class="btn ghost small" id="clearPick">مسح</button>
+    </div>
+
+    <div class="grid" id="kenoGrid"></div>
+
+    <div class="drawline" id="drawLine"><span class="hint">أرقام السحب ستظهر هنا…</span></div>
+
+    <div class="row space">
+      <button class="btn" id="drawBtn" disabled>اسحب الأرقام</button>
+      <div class="result" id="kenoResult"></div>
+    </div>
+
+    <table class="paytable" id="paytable">
+      <thead><tr><th>الإصابات</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th></tr></thead>
+      <tbody><tr><th>المضاعف</th><td>×1</td><td>×3</td><td>×8</td><td>×20</td><td>×50</td><td>×120</td><td>×300</td></tr></tbody>
+    </table>
+  </section>
+
+  <!-- لعبة فواكه الحظ -->
+  <section class="card" id="game-slot" style="display:none;">
+    <div class="row space">
+      <div>
+        <h2>🍒 فواكه الحظ</h2>
+        <div class="hint">5 بكرات و5 خطوط ربح. 🌳 الشجرة الذهبية بديل (وايلد) لأي فاكهة.</div>
+      </div>
+      <div class="betbox">
+        <button data-slotbet="-10">−</button>
+        <div class="val" id="slotBet">50</div>
+        <button data-slotbet="10">+</button>
+      </div>
+    </div>
+
+    <div class="reels" id="reels"></div>
+
+    <div class="row space">
+      <button class="btn" id="spinBtn">لفّ البكرات</button>
+      <div class="lastwin" id="slotResult"></div>
+    </div>
+
+    <table class="slotpay" id="slotPaytable">
+      <thead><tr><th>الرمز</th><th>3 متطابقة</th><th>4 متطابقة</th><th>5 متطابقة</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <footer>
+    مِلعب الحظ — مشروع ترفيهي مستقل. النقاط تخيّلية بالكامل ولا قيمة مادية لها.<br>
+    لا ترتبط هذه الصفحة بأي تطبيق أو خدمة مراهنات حقيقية.
+  </footer>
+</main>
+
+<script>
+(function(){
+  "use strict";
+
+  // ================= الحالة المشتركة =================
+  var store = {
+    load: function(){
+      try{ return JSON.parse(localStorage.getItem('milab_alhaz')||'null'); }catch(e){ return null; }
+    },
+    save: function(s){ try{ localStorage.setItem('milab_alhaz', JSON.stringify(s)); }catch(e){} }
+  };
+  var state = store.load() || { name:'', balance:1000 };
+  if (typeof state.balance !== 'number' || isNaN(state.balance)) state.balance = 1000;
+
+  var $ = function(id){ return document.getElementById(id); };
+  var balanceEl = $('balance'), nameEl = $('playerName');
+
+  function renderWallet(){
+    balanceEl.textContent = state.balance.toLocaleString('en-US');
+    nameEl.textContent = state.name || '—';
+    store.save(state);
+  }
+
+  // نافذة الاسم
+  var overlay = $('nameOverlay'), nameInput = $('nameInput');
+  function begin(){
+    var n = nameInput.value.trim().slice(0,20);
+    state.name = n || 'لاعب';
+    if (typeof state.balance !== 'number') state.balance = 1000;
+    renderWallet();
+    overlay.classList.add('hidden');
+  }
+  $('startBtn').addEventListener('click', begin);
+  nameInput.addEventListener('keydown', function(e){ if(e.key==='Enter') begin(); });
+  if (state.name){ nameInput.value = state.name; }
+  renderWallet();
+
+  $('resetBtn').addEventListener('click', function(){
+    state.balance = 1000; renderWallet();
+    $('kenoResult').textContent=''; $('slotResult').textContent='';
+  });
+
+  // التبويبات
+  var tabs = document.querySelectorAll('.tab');
+  tabs.forEach(function(t){
+    t.addEventListener('click', function(){
+      tabs.forEach(function(x){ x.classList.remove('active'); });
+      t.classList.add('active');
+      $('game-keno').style.display = t.dataset.game==='keno' ? '' : 'none';
+      $('game-slot').style.display = t.dataset.game==='slot' ? '' : 'none';
+    });
+  });
+
+  // ================= لعبة سحب الأرقام =================
+  var KENO_MAX=80, PICK_MAX=10, DRAW_COUNT=20;
+  var KENO_PAY={4:1,5:3,6:8,7:20,8:50,9:120,10:300};
+  var kenoBet=50, picked=new Set(), drawing=false;
+  var grid=$('kenoGrid'), drawLine=$('drawLine'), drawBtn=$('drawBtn'),
+      pickedCountEl=$('pickedCount'), kenoResult=$('kenoResult');
+
+  for (var n=1;n<=KENO_MAX;n++){
+    (function(num){
+      var b=document.createElement('button');
+      b.className='cell'; b.textContent=num; b.dataset.num=num;
+      b.addEventListener('click', function(){
+        if (drawing) return;
+        if (picked.has(num)){ picked.delete(num); b.classList.remove('picked'); }
+        else if (picked.size<PICK_MAX){ picked.add(num); b.classList.add('picked'); }
+        refreshKeno();
+      });
+      grid.appendChild(b);
+    })(n);
+  }
+  var cells=grid.children;
+
+  function refreshKeno(){
+    pickedCountEl.textContent=picked.size;
+    drawBtn.disabled = drawing || picked.size===0 || kenoBet>state.balance;
+  }
+
+  document.querySelectorAll('[data-bet]').forEach(function(b){
+    b.addEventListener('click', function(){
+      if (drawing) return;
+      kenoBet=Math.max(10, Math.min(500, kenoBet + parseInt(b.dataset.bet,10)));
+      $('kenoBet').textContent=kenoBet; refreshKeno();
+    });
+  });
+
+  $('autoPick').addEventListener('click', function(){
+    if (drawing) return;
+    clearPicks();
+    var pool=[]; for (var i=1;i<=KENO_MAX;i++) pool.push(i);
+    while (picked.size<PICK_MAX){
+      var idx=Math.floor(Math.random()*pool.length);
+      var num=pool.splice(idx,1)[0];
+      picked.add(num); cells[num-1].classList.add('picked');
+    }
+    refreshKeno();
+  });
+  function clearPicks(){
+    picked.clear();
+    for (var i=0;i<cells.length;i++) cells[i].classList.remove('picked','drawn','hit');
+  }
+  $('clearPick').addEventListener('click', function(){ if(!drawing){ clearPicks(); refreshKeno(); } });
+
+  drawBtn.addEventListener('click', function(){
+    if (drawing || picked.size===0 || kenoBet>state.balance) return;
+    drawing=true; refreshKeno();
+    state.balance -= kenoBet; renderWallet();
+    kenoResult.textContent=''; kenoResult.className='result';
+    drawLine.innerHTML='';
+    for (var i=0;i<cells.length;i++) cells[i].classList.remove('drawn','hit');
+
+    var pool=[]; for (var j=1;j<=KENO_MAX;j++) pool.push(j);
+    var drawn=[];
+    for (var d=0;d<DRAW_COUNT;d++){
+      var idx=Math.floor(Math.random()*pool.length);
+      drawn.push(pool.splice(idx,1)[0]);
+    }
+
+    var k=0;
+    var timer=setInterval(function(){
+      if (k>=drawn.length){
+        clearInterval(timer);
+        var hits=0;
+        drawn.forEach(function(num){
+          if (picked.has(num)){ hits++; cells[num-1].classList.add('hit'); }
+        });
+        var mult=KENO_PAY[hits]||0;
+        var win=mult*kenoBet;
+        if (win>0){
+          state.balance += win; renderWallet();
+          kenoResult.textContent='أصبت '+hits+' — ربحت '+win.toLocaleString('en-US')+' نقطة! 🎉';
+          kenoResult.className='result win';
+        } else {
+          kenoResult.textContent='أصبت '+hits+' — لا ربح هذه المرة.';
+          kenoResult.className='result lose';
+        }
+        drawing=false; refreshKeno();
+        return;
+      }
+      var num=drawn[k++];
+      var ball=document.createElement('div');
+      ball.className='ball'+(picked.has(num)?' hit':''); ball.textContent=num;
+      drawLine.appendChild(ball);
+      cells[num-1].classList.add('drawn');
+    }, 120);
+  });
+
+  // ================= لعبة فواكه الحظ =================
+  var SYMBOLS=[
+    {icon:'🍒', name:'كرز',   p3:4,  p4:10, p5:40,  w:22},
+    {icon:'🍋', name:'ليمون', p3:5,  p4:12, p5:50,  w:18},
+    {icon:'🍊', name:'برتقال',p3:6,  p4:15, p5:60,  w:16},
+    {icon:'🍉', name:'بطيخ',  p3:8,  p4:20, p5:80,  w:13},
+    {icon:'🍇', name:'عنب',   p3:10, p4:30, p5:120, w:11},
+    {icon:'🔔', name:'جرس',   p3:15, p4:50, p5:200, w:8},
+    {icon:'⭐', name:'نجمة',  p3:25, p4:80, p5:400, w:5},
+    {icon:'🌳', name:'الشجرة الذهبية (بديل)', p3:0, p4:0, p5:0, w:7, wild:true}
+  ];
+  var REELS=5, ROWS=3;
+  var LINES=[ [1,1,1,1,1], [0,0,0,0,0], [2,2,2,2,2], [0,1,2,1,0], [2,1,0,1,2] ];
+  var slotBet=50, spinning=false;
+  var reelsEl=$('reels'), spinBtn=$('spinBtn'), slotResult=$('slotResult');
+
+  var reelEls=[];
+  for (var r=0;r<REELS;r++){
+    var reel=document.createElement('div'); reel.className='reel';
+    for (var row=0;row<ROWS;row++){
+      var s=document.createElement('div'); s.className='sym'; s.textContent='🍒';
+      reel.appendChild(s);
+    }
+    reelsEl.appendChild(reel); reelEls.push(reel);
+  }
+
+  var payBody=document.querySelector('#slotPaytable tbody');
+  SYMBOLS.filter(function(s){return !s.wild;}).forEach(function(s){
+    var tr=document.createElement('tr');
+    tr.innerHTML='<td>'+s.icon+' '+s.name+'</td><td>×'+s.p3+'</td><td>×'+s.p4+'</td><td>×'+s.p5+'</td>';
+    payBody.appendChild(tr);
+  });
+
+  function weightedSymbol(){
+    var total=0; SYMBOLS.forEach(function(s){ total+=s.w; });
+    var x=Math.random()*total;
+    for (var i=0;i<SYMBOLS.length;i++){ x-=SYMBOLS[i].w; if (x<=0) return SYMBOLS[i]; }
+    return SYMBOLS[0];
+  }
+  function randomGrid(){
+    var g=[];
+    for (var r=0;r<REELS;r++){ var col=[]; for (var row=0;row<ROWS;row++) col.push(weightedSymbol()); g.push(col); }
+    return g;
+  }
+  function paintGrid(g){
+    for (var r=0;r<REELS;r++) for (var row=0;row<ROWS;row++){
+      var cell=reelEls[r].children[row];
+      cell.textContent=g[r][row].icon; cell.classList.remove('winline');
+    }
+  }
+  function evalWins(g){
+    var total=0, winCells={};
+    LINES.forEach(function(line){
+      var seq=line.map(function(row,r){ return g[r][row]; });
+      var base=null, count=0;
+      for (var i=0;i<seq.length;i++){
+        if (seq[i].wild){ count++; continue; }
+        if (base===null){ base=seq[i]; count++; continue; }
+        if (seq[i]===base){ count++; continue; }
+        break;
+      }
+      if (base===null) return; // كل الرموز بدائل: لا ربح مستقل
+      var mult = count===3 ? base.p3 : count===4 ? base.p4 : count===5 ? base.p5 : 0;
+      if (mult>0){
+        total += mult;
+        for (var j=0;j<count;j++){ winCells[j+'-'+line[j]]=true; }
+      }
+    });
+    return {mult:total, cells:winCells};
+  }
+
+  document.querySelectorAll('[data-slotbet]').forEach(function(b){
+    b.addEventListener('click', function(){
+      if (spinning) return;
+      slotBet=Math.max(10, Math.min(500, slotBet + parseInt(b.dataset.slotbet,10)));
+      $('slotBet').textContent=slotBet;
+      spinBtn.disabled = spinning || slotBet>state.balance;
+    });
+  });
+
+  spinBtn.addEventListener('click', function(){
+    if (spinning || slotBet>state.balance) return;
+    spinning=true; spinBtn.disabled=true;
+    state.balance -= slotBet; renderWallet();
+    slotResult.textContent='';
+    var finalGrid=randomGrid();
+
+    reelEls.forEach(function(reel){ reel.classList.add('spinning'); });
+    var shuffle=setInterval(function(){
+      reelEls.forEach(function(reel){
+        if (!reel.classList.contains('spinning')) return;
+        for (var row=0;row<ROWS;row++) reel.children[row].textContent=weightedSymbol().icon;
+      });
+    }, 90);
+
+    reelEls.forEach(function(reel, r){
+      setTimeout(function(){
+        reel.classList.remove('spinning');
+        for (var row=0;row<ROWS;row++) reel.children[row].textContent=finalGrid[r][row].icon;
+        if (r===REELS-1){
+          clearInterval(shuffle);
+          var res=evalWins(finalGrid);
+          Object.keys(res.cells).forEach(function(key){
+            var parts=key.split('-');
+            reelEls[+parts[0]].children[+parts[1]].classList.add('winline');
+          });
+          if (res.mult>0){
+            var win=res.mult*slotBet/5; // المضاعف على رهان الخط الواحد
+            win=Math.round(win);
+            state.balance += win; renderWallet();
+            slotResult.textContent='ربحت '+win.toLocaleString('en-US')+' نقطة! 🎉';
+          } else {
+            slotResult.textContent='لا ربح هذه المرة — حاول مجددًا.';
+          }
+          spinning=false;
+          spinBtn.disabled = slotBet>state.balance;
+        }
+      }, 600 + r*400);
+    });
+  });
+
+  // تهيئة أولية
+  paintGrid(randomGrid());
+  refreshKeno();
+  spinBtn.disabled = slotBet>state.balance;
+})();
+</script>
+</body>
+</html>
